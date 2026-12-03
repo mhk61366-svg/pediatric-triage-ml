@@ -31,13 +31,16 @@ High-Risk class = pneumonia, bronchiolitis, croup, whooping cough, epiglottitis,
 - **Test split is touched exactly once**, in the final evaluation script (see §6).
 - Check the post-filter class counts before any design decision depends on them. Some High-Risk conditions may be rare in this age range.
 - Symptom/evidence fields are coded and some are multi-valued. They are parsed using the dataset's own metadata files.
-- **Vaccination status:** the brief asks for it as an input. Whether DDXPlus contains a usable field for it is **[OPEN]**. Verify during EDA. If absent, do not invent data; document the gap in the report.
+- Vaccination status exists as E_209 (binary antecedent, 'Are your vaccinations up to date?'). It occurs in only 8 of 42   conditions (about 90% of Whooping cough). Kept as a model input; documented as a synthetic-data artifact
+- After the age ≤ 12 filter: train 132,757 / validation 17,110 / test 17,366 rows. 42 of 49 conditions remain. High-Risk ≈ 13%. Bronchiolitis: 261 / 28 / 36 rows. Dataset: English version. DIFFERENTIAL_DIAGNOSIS and INITIAL_EVIDENCE are never used as features
 
 ## 4. Risk categories
 
 - **High:** defined in the brief (§2).
 - **Moderate / Low:** **[OPEN]** — the brief's Pediatric Risk Categories section is missing from the version I have. This section is not written until the instructor's updated document arrives. No mapping is assumed in the meantime.
 - Until the mapping exists, EDA may proceed on High vs. everything else only.
+- Target = risk tier derived from PATHOLOGY. Development uses High vs Other until the instructor's mapping arrives; the mapping is one dict in config.py. If there is no reply by 4 Dec, draft a mapping from the severity field and mark it as an assumption.
+- High-Risk recall is measured on the collapsed High tier. Per-disease recall for the six conditions is a required secondary analysis. Bronchiolitis is fragile (28 validation / 36 test cases)
 
 ## 5. Models [FIXED as initial choice]
 
@@ -70,14 +73,8 @@ High-Risk class = pneumonia, bronchiolitis, croup, whooping cough, epiglottitis,
 
 ## 8. Preprocessing
 
-Required steps [FIXED]: age ≤ 12 filter, risk-category mapping (blocked on §4 for Moderate/Low), missing-value handling, categorical encoding, scaling where needed.
-
-| Item | Status |
-|---|---|
-| Derived features (≥ 2) | **[TBD-HAMAD]** — chosen at Gate 2 after EDA |
-| Class-imbalance handling (class weights or resampling) | **[TBD-HAMAD]** — Gate 2 |
-| Two preprocessing strategies to compare | **[TBD-HAMAD]** — chosen by me at Gate 2, not by the coding agent |
-| Comparison metrics | Validation High-Risk recall and F1 (exact F1 averaging **[TBD-HAMAD]**) |
+Required steps [FIXED]: age ≤ 12 filter, risk-category mapping (blocked on §4 for Moderate/Low)
+A: one-hot, no scaling. B: ordinal for ordered categoricals + one-hot for the rest, StandardScaler on numeric columns only. Compared on validation High-Risk recall and F1, default hyperparameters; SVM on a subsample." Derived features: "evidence count, age band, respiratory-symptom count." Imbalance: "class_weight='balanced' plus threshold tuning; no SMOTE." Add "Outliers: no unbounded numeric features, documented not compared. Missing values: none; absent evidence = 0.
 
 ## 9. Interpretability [FIXED requirements, method TBD]
 
@@ -111,6 +108,7 @@ Required steps [FIXED]: age ≤ 12 filter, risk-category mapping (blocked on §4
 - CORS configured for the local frontend.
 - Disclaimer shown on the page and returned in the API response: *"Decision-support tool only. Not a medical diagnosis."*
 - Build a **thin end-to-end slice early** (baseline model → endpoint → minimal form) so the `fetch` integration is proven before the final model is ready.
+- Model features = form features. E_78 and E_79 excluded, E_209 included. List of at most 30 items decided after Stage 2 step 1
 
 ## 12. Repository layout
 
@@ -170,8 +168,8 @@ Keep one day of slack. 5-fold CV on a large dataset is slow.
 
 1. Moderate / Low risk-tier mapping — waiting for the updated brief
 2. Submission format, individual vs. group, viva date/format — not in the brief
-3. Whether High-Risk recall is measured on the collapsed High tier or per disease — ask instructor
-4. Vaccination status availability in DDXPlus — verify at Gate 1
+3. High-Risk recall measured on the collapsed High tier; per-disease recall for all six conditions reported as secondary analysis (Bronchiolitis: 28 validation / 36 test cases). I
+4. ethics/report note: ~4% duplicate profiles within train; 4.4% of validation rows match a train row
 5. SVM implementation and fallback — Gate 4
 6. Derived features, imbalance method, two strategies, symptom list — Gate 2
 7. Age-group boundaries — after EDA
