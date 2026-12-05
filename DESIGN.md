@@ -41,6 +41,7 @@ High-Risk class = pneumonia, bronchiolitis, croup, whooping cough, epiglottitis,
 - Until the mapping exists, EDA may proceed on High vs. everything else only.
 - Target = risk tier derived from PATHOLOGY. Development uses High vs Other until the instructor's mapping arrives; the mapping is one dict in config.py. If there is no reply by 4 Dec, draft a mapping from the severity field and mark it as an assumption.
 - High-Risk recall is measured on the collapsed High tier. Per-disease recall for the six conditions is a required secondary analysis. Bronchiolitis is fragile (28 validation / 36 test cases)
+- Provisional mapping (severity-based) used for development. Feasibility probe on validation: curated features reach ~98.7% 3-tier accuracy and 100% High-Risk recall.
 
 ## 5. Models [FIXED as initial choice]
 
@@ -75,6 +76,7 @@ High-Risk class = pneumonia, bronchiolitis, croup, whooping cough, epiglottitis,
 
 Required steps [FIXED]: age ≤ 12 filter, risk-category mapping (blocked on §4 for Moderate/Low)
 A: one-hot, no scaling. B: ordinal for ordered categoricals + one-hot for the rest, StandardScaler on numeric columns only. Compared on validation High-Risk recall and F1, default hyperparameters; SVM on a subsample." Derived features: "evidence count, age band, respiratory-symptom count." Imbalance: "class_weight='balanced' plus threshold tuning; no SMOTE." Add "Outliers: no unbounded numeric features, documented not compared. Missing values: none; absent evidence = 0.
+- Strategy B chosen. A and B tie on validation (differences within about one patient); B selected for fewer features (48 vs 58) and best RF F1
 
 ## 9. Interpretability [FIXED requirements, method TBD]
 
@@ -108,7 +110,7 @@ A: one-hot, no scaling. B: ordinal for ordered categoricals + one-hot for the re
 - CORS configured for the local frontend.
 - Disclaimer shown on the page and returned in the API response: *"Decision-support tool only. Not a medical diagnosis."*
 - Build a **thin end-to-end slice early** (baseline model → endpoint → minimal form) so the `fetch` integration is proven before the final model is ready.
-- Model features = form features. E_78 and E_79 excluded, E_209 included. List of at most 30 items decided after Stage 2 step 1
+- Model features = form features. "E_112", "E_12", "E_129", "E_130", "E_134", "E_151", "E_166", "E_181", "E_183", "E_190", "E_194", "E_203", "E_209", "E_212", "E_214",  "E_219", "E_32", "E_33", "E_4", "E_40", "E_54", "E_65", "E_66", "E_91",
 
 ## 12. Repository layout
 
