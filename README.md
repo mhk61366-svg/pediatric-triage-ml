@@ -19,8 +19,8 @@ High-Risk conditions: pneumonia, bronchiolitis, croup, whooping cough, epiglotti
 | Stage | Description | State |
 |---|---|---|
 | 1 | Setup, data loading, age filter, EDA | Done |
-| 2 | Preprocessing and feature engineering | Not started |
-| 3 | Thin end-to-end slice (API and form) | Not started |
+| 2 | Preprocessing and feature engineering | Done |
+| 3 | Thin end-to-end slice (API and form) | Done |
 | 4 | Model tuning and evaluation | Not started |
 | 5 | Explanations and bias analysis | Not started |
 | 6 | Integration and demo | Not started |
@@ -66,6 +66,8 @@ Check that the data loads and print the pediatric filter report (train and valid
 
 ```bash
 python -m src.data
+python -m src.train_baseline    # trains the baseline, saves models/baseline_lr.joblib
+uvicorn api.main:app --reload   # then open http://127.0.0.1:8000/
 ```
 
 Exploratory analysis: `notebooks/01_eda.ipynb`. Figures are saved to `results/figures/`.

@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pediatric Triage Decision-Support</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="disclaimer-banner" role="region" aria-label="Clinical Disclaimer">
+    <div class="container">
+      <p id="schema-disclaimer">Loading clinical guidance...</p>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="page-header">
+      <h1>Pediatric Triage Assessment</h1>
+      <p class="subtitle">Complete available patient details and findings to estimate triage risk.</p>
+    </div>
+
+    <div id="error-box" class="error-box hidden" role="alert" aria-live="assertive"></div>
+
+    <div class="layout-grid">
+      <section class="card form-section" aria-labelledby="form-heading">
+        <h2 id="form-heading" class="visually-hidden">Assessment Form</h2>
+        <form id="triage-form" novalidate>
+          <fieldset class="form-group demographics-group">
+            <legend>Patient Demographics</legend>
+            <div class="demographics-grid">
+              <div class="field-block">
+                <label for="patient-age">Age (years) <span class="required">*</span></label>
+                <input type="number" id="patient-age" name="age" step="1" required>
+              </div>
+              <fieldset class="field-block radio-fieldset">
+                <legend>Sex <span class="required">*</span></legend>
+                <div id="sex-options" class="radio-group"></div>
+              </fieldset>
+            </div>
+          </fieldset>
+
+          <section id="symptoms-section" class="form-group" aria-labelledby="symptoms-heading">
+            <h2 id="symptoms-heading">Symptoms</h2>
+            <div id="symptoms-fields" class="fields-list"></div>
+          </section>
+
+          <section id="history-section" class="form-group" aria-labelledby="history-heading">
+            <h2 id="history-heading">History</h2>
+            <div id="history-fields" class="fields-list"></div>
+          </section>
+
+          <div class="form-actions">
+            <button type="submit" id="submit-btn" class="btn btn-primary">Assess risk</button>
+            <button type="button" id="reset-btn" class="btn btn-secondary">Reset</button>
+          </div>
+        </form>
+      </section>
+
+      <aside class="card result-section" aria-labelledby="result-heading">
+        <h2 id="result-heading">Triage Assessment Result</h2>
+        <div id="result-area" aria-live="polite">
+          <p class="placeholder-text">Submit the assessment form to view risk stratification and contributing factors.</p>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
