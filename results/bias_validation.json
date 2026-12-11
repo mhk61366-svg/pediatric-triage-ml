@@ -1,0 +1,154 @@
+{
+  "split": "validation",
+  "source_model": "tuned_rf",
+  "worst_group": "age=9-12",
+  "weight": 2.0,
+  "date": "2026-12-11T09:57:22",
+  "before": [
+    {
+      "group": "sex=F",
+      "n": 8834,
+      "n_high": 1131,
+      "accuracy": 0.9883405026035771,
+      "macro_f1": 0.9910540988328771,
+      "high_recall": 1.0
+    },
+    {
+      "group": "sex=M",
+      "n": 8276,
+      "n_high": 1040,
+      "accuracy": 0.9847752537457709,
+      "macro_f1": 0.9883582484050205,
+      "high_recall": 1.0
+    },
+    {
+      "group": "age=0-4",
+      "n": 6782,
+      "n_high": 977,
+      "accuracy": 0.991153052196992,
+      "macro_f1": 0.9930832285987586,
+      "high_recall": 1.0
+    },
+    {
+      "group": "age=5-8",
+      "n": 4824,
+      "n_high": 640,
+      "accuracy": 0.9871475953565506,
+      "macro_f1": 0.9900714040760338,
+      "high_recall": 1.0
+    },
+    {
+      "group": "age=9-12",
+      "n": 5504,
+      "n_high": 554,
+      "accuracy": 0.9805595930232558,
+      "macro_f1": 0.9855677378489732,
+      "high_recall": 1.0
+    }
+  ],
+  "before_overall": {
+    "accuracy": 0.9866160140268848,
+    "macro_f1": 0.9897479405995188,
+    "high_recall": 1.0
+  },
+  "after": [
+    {
+      "group": "sex=F",
+      "n": 8834,
+      "n_high": 1131,
+      "accuracy": 0.9881141045958796,
+      "macro_f1": 0.9908801088223688,
+      "high_recall": 1.0
+    },
+    {
+      "group": "sex=M",
+      "n": 8276,
+      "n_high": 1040,
+      "accuracy": 0.9847752537457709,
+      "macro_f1": 0.9883582484050205,
+      "high_recall": 1.0
+    },
+    {
+      "group": "age=0-4",
+      "n": 6782,
+      "n_high": 977,
+      "accuracy": 0.991153052196992,
+      "macro_f1": 0.9930832285987586,
+      "high_recall": 1.0
+    },
+    {
+      "group": "age=5-8",
+      "n": 4824,
+      "n_high": 640,
+      "accuracy": 0.9871475953565506,
+      "macro_f1": 0.9900714040760338,
+      "high_recall": 1.0
+    },
+    {
+      "group": "age=9-12",
+      "n": 5504,
+      "n_high": 554,
+      "accuracy": 0.9801962209302325,
+      "macro_f1": 0.985297514421577,
+      "high_recall": 1.0
+    }
+  ],
+  "after_overall": {
+    "accuracy": 0.9864991233196961,
+    "macro_f1": 0.9896582458338598,
+    "high_recall": 1.0
+  },
+  "gaps_before": {
+    "sex:accuracy": {
+      "gap": 0.0036,
+      "flag_over_5pp": false
+    },
+    "sex:macro_f1": {
+      "gap": 0.0027,
+      "flag_over_5pp": false
+    },
+    "sex:high_recall": {
+      "gap": 0.0,
+      "flag_over_5pp": false
+    },
+    "age:accuracy": {
+      "gap": 0.0106,
+      "flag_over_5pp": false
+    },
+    "age:macro_f1": {
+      "gap": 0.0075,
+      "flag_over_5pp": false
+    },
+    "age:high_recall": {
+      "gap": 0.0,
+      "flag_over_5pp": false
+    }
+  },
+  "gaps_after": {
+    "sex:accuracy": {
+      "gap": 0.0033,
+      "flag_over_5pp": false
+    },
+    "sex:macro_f1": {
+      "gap": 0.0025,
+      "flag_over_5pp": false
+    },
+    "sex:high_recall": {
+      "gap": 0.0,
+      "flag_over_5pp": false
+    },
+    "age:accuracy": {
+      "gap": 0.011,
+      "flag_over_5pp": false
+    },
+    "age:macro_f1": {
+      "gap": 0.0078,
+      "flag_over_5pp": false
+    },
+    "age:high_recall": {
+      "gap": 0.0,
+      "flag_over_5pp": false
+    }
+  },
+  "suggested_adopt": false
+}

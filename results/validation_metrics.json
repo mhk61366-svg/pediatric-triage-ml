@@ -1,0 +1,368 @@
+{
+  "split": "validation",
+  "n_rows": 17110,
+  "labels": [
+    "High",
+    "Moderate",
+    "Low"
+  ],
+  "high_risk_conditions": [
+    "Pneumonia",
+    "Bronchiolitis",
+    "Croup",
+    "Whooping cough",
+    "Epiglottitis",
+    "Anaphylaxis"
+  ],
+  "seed": 42,
+  "sklearn_version": "1.9.1",
+  "evaluated_at": "2026-12-11T09:29:48",
+  "models": {
+    "lr": {
+      "model": "lr",
+      "model_name": "tuned_lr",
+      "model_path": "models\\tuned_lr.joblib",
+      "best_params": {
+        "model__C": 100,
+        "model__class_weight": "balanced"
+      },
+      "train_cv": {
+        "cv_macro_f1_mean": 0.9732,
+        "cv_macro_f1_std": 0.0009,
+        "cv_high_recall_mean": 0.9985,
+        "cv_high_recall_std": 0.0004,
+        "train_rows": 132757,
+        "fit_seconds": 296.08
+      },
+      "validation": {
+        "n_rows": 17110,
+        "accuracy": 0.9669783752191701,
+        "macro_f1": 0.9744896748532571,
+        "high_risk_recall": 0.9990787655458314,
+        "high_risk_precision": 0.9995391705069124,
+        "per_class": {
+          "High": {
+            "precision": 0.9995391705069124,
+            "recall": 0.9990787655458314,
+            "f1": 0.9993089149965446,
+            "support": 2171
+          },
+          "Moderate": {
+            "precision": 0.9749193311821649,
+            "recall": 0.9441761363636364,
+            "f1": 0.9593014865059893,
+            "support": 7040
+          },
+          "Low": {
+            "precision": 0.9516129032258065,
+            "recall": 0.9784782883909355,
+            "f1": 0.9648586230572374,
+            "support": 7899
+          }
+        },
+        "confusion_matrix": {
+          "labels": [
+            "High",
+            "Moderate",
+            "Low"
+          ],
+          "matrix": [
+            [
+              2169,
+              2,
+              0
+            ],
+            [
+              0,
+              6647,
+              393
+            ],
+            [
+              1,
+              169,
+              7729
+            ]
+          ]
+        },
+        "per_condition_recall": {
+          "Pneumonia": {
+            "cases": 589,
+            "detected": 588,
+            "recall": 0.99830220713073
+          },
+          "Bronchiolitis": {
+            "cases": 28,
+            "detected": 28,
+            "recall": 1.0
+          },
+          "Croup": {
+            "cases": 267,
+            "detected": 266,
+            "recall": 0.9962546816479401
+          },
+          "Whooping cough": {
+            "cases": 82,
+            "detected": 82,
+            "recall": 1.0
+          },
+          "Epiglottitis": {
+            "cases": 577,
+            "detected": 577,
+            "recall": 1.0
+          },
+          "Anaphylaxis": {
+            "cases": 628,
+            "detected": 628,
+            "recall": 1.0
+          }
+        },
+        "batch_predict_seconds": 1.378
+      },
+      "latency": {
+        "warmup_calls": 20,
+        "n_calls": 200,
+        "mean_ms": 5.497418502345681,
+        "std_ms": 1.0145491455068425,
+        "p95_ms": 6.864830042468383,
+        "min_ms": 4.265999945346266,
+        "max_ms": 13.483599992468953
+      },
+      "constraints": {
+        "high_risk_recall_ge_0_92": true,
+        "accuracy_ge_0_85": true,
+        "latency_mean_le_2000ms": true
+      }
+    },
+    "rf": {
+      "model": "rf",
+      "model_name": "tuned_rf",
+      "model_path": "models\\tuned_rf.joblib",
+      "best_params": {
+        "model__class_weight": "balanced_subsample",
+        "model__max_depth": null,
+        "model__min_samples_leaf": 1,
+        "model__n_estimators": 200
+      },
+      "train_cv": {
+        "cv_macro_f1_mean": 0.9887,
+        "cv_macro_f1_std": 0.0007,
+        "cv_high_recall_mean": 0.9989,
+        "cv_high_recall_std": 0.0007,
+        "train_rows": 132757,
+        "fit_seconds": 763.72
+      },
+      "validation": {
+        "n_rows": 17110,
+        "accuracy": 0.9866160140268848,
+        "macro_f1": 0.9897479405995188,
+        "high_risk_recall": 1.0,
+        "high_risk_precision": 1.0,
+        "per_class": {
+          "High": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 2171
+          },
+          "Moderate": {
+            "precision": 0.9827072997873848,
+            "recall": 0.9848011363636363,
+            "f1": 0.9837531039375665,
+            "support": 7040
+          },
+          "Low": {
+            "precision": 0.9864282090309487,
+            "recall": 0.9845550069629067,
+            "f1": 0.9854907178609896,
+            "support": 7899
+          }
+        },
+        "confusion_matrix": {
+          "labels": [
+            "High",
+            "Moderate",
+            "Low"
+          ],
+          "matrix": [
+            [
+              2171,
+              0,
+              0
+            ],
+            [
+              0,
+              6933,
+              107
+            ],
+            [
+              0,
+              122,
+              7777
+            ]
+          ]
+        },
+        "per_condition_recall": {
+          "Pneumonia": {
+            "cases": 589,
+            "detected": 589,
+            "recall": 1.0
+          },
+          "Bronchiolitis": {
+            "cases": 28,
+            "detected": 28,
+            "recall": 1.0
+          },
+          "Croup": {
+            "cases": 267,
+            "detected": 267,
+            "recall": 1.0
+          },
+          "Whooping cough": {
+            "cases": 82,
+            "detected": 82,
+            "recall": 1.0
+          },
+          "Epiglottitis": {
+            "cases": 577,
+            "detected": 577,
+            "recall": 1.0
+          },
+          "Anaphylaxis": {
+            "cases": 628,
+            "detected": 628,
+            "recall": 1.0
+          }
+        },
+        "batch_predict_seconds": 1.6187
+      },
+      "latency": {
+        "warmup_calls": 20,
+        "n_calls": 200,
+        "mean_ms": 20.732236000767443,
+        "std_ms": 1.3126208946420481,
+        "p95_ms": 23.82450499280821,
+        "min_ms": 18.790800007991493,
+        "max_ms": 25.65720002166927
+      },
+      "constraints": {
+        "high_risk_recall_ge_0_92": true,
+        "accuracy_ge_0_85": true,
+        "latency_mean_le_2000ms": true
+      }
+    },
+    "svm": {
+      "model": "svm",
+      "model_name": "tuned_svm",
+      "model_path": "models\\tuned_svm.joblib",
+      "best_params": {
+        "model__estimator__C": 10
+      },
+      "train_cv": {
+        "cv_macro_f1_mean": 0.9677,
+        "cv_macro_f1_std": 0.0011,
+        "cv_high_recall_mean": 0.9893,
+        "cv_high_recall_std": 0.0015,
+        "train_rows": 132757,
+        "fit_seconds": 216.37
+      },
+      "validation": {
+        "n_rows": 17110,
+        "accuracy": 0.9621274108708358,
+        "macro_f1": 0.9697900939133642,
+        "high_risk_recall": 0.9907876554583142,
+        "high_risk_precision": 0.9995353159851301,
+        "per_class": {
+          "High": {
+            "precision": 0.9995353159851301,
+            "recall": 0.9907876554583142,
+            "f1": 0.9951422623178349,
+            "support": 2171
+          },
+          "Moderate": {
+            "precision": 0.969208211143695,
+            "recall": 0.9389204545454546,
+            "f1": 0.9538239538239538,
+            "support": 7040
+          },
+          "Low": {
+            "precision": 0.9463013025313345,
+            "recall": 0.974933535890619,
+            "f1": 0.9604040655983039,
+            "support": 7899
+          }
+        },
+        "confusion_matrix": {
+          "labels": [
+            "High",
+            "Moderate",
+            "Low"
+          ],
+          "matrix": [
+            [
+              2151,
+              13,
+              7
+            ],
+            [
+              0,
+              6610,
+              430
+            ],
+            [
+              1,
+              197,
+              7701
+            ]
+          ]
+        },
+        "per_condition_recall": {
+          "Pneumonia": {
+            "cases": 589,
+            "detected": 580,
+            "recall": 0.9847198641765704
+          },
+          "Bronchiolitis": {
+            "cases": 28,
+            "detected": 20,
+            "recall": 0.7142857142857143
+          },
+          "Croup": {
+            "cases": 267,
+            "detected": 264,
+            "recall": 0.9887640449438202
+          },
+          "Whooping cough": {
+            "cases": 82,
+            "detected": 82,
+            "recall": 1.0
+          },
+          "Epiglottitis": {
+            "cases": 577,
+            "detected": 577,
+            "recall": 1.0
+          },
+          "Anaphylaxis": {
+            "cases": 628,
+            "detected": 628,
+            "recall": 1.0
+          }
+        },
+        "batch_predict_seconds": 1.1861
+      },
+      "latency": {
+        "warmup_calls": 20,
+        "n_calls": 200,
+        "mean_ms": 9.427634000603575,
+        "std_ms": 2.2123996320167567,
+        "p95_ms": 11.328954977216197,
+        "min_ms": 8.086899993941188,
+        "max_ms": 33.79379998659715
+      },
+      "constraints": {
+        "high_risk_recall_ge_0_92": true,
+        "accuracy_ge_0_85": true,
+        "latency_mean_le_2000ms": true
+      }
+    }
+  }
+}
