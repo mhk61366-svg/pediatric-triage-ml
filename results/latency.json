@@ -1,0 +1,82 @@
+{
+  "model": "tuned_rf",
+  "explanation_included": true,
+  "warmup": 20,
+  "calls": 200,
+  "library": {
+    "no_answers": {
+      "mean_ms": 19.18,
+      "median_ms": 18.87,
+      "p95_ms": 21.42,
+      "max_ms": 24.83
+    },
+    "3_answers": {
+      "mean_ms": 42.95,
+      "median_ms": 41.07,
+      "p95_ms": 48.28,
+      "max_ms": 125.83
+    },
+    "8_answers": {
+      "mean_ms": 41.24,
+      "median_ms": 39.67,
+      "p95_ms": 46.74,
+      "max_ms": 117.84
+    },
+    "all_binary": {
+      "mean_ms": 41.25,
+      "median_ms": 40.82,
+      "p95_ms": 43.53,
+      "max_ms": 48.66
+    },
+    "rash_with_followups": {
+      "mean_ms": 39.48,
+      "median_ms": 39.0,
+      "p95_ms": 41.94,
+      "max_ms": 47.92
+    },
+    "overall": {
+      "mean_ms": 36.82,
+      "median_ms": 39.58,
+      "p95_ms": 45.1,
+      "max_ms": 125.83
+    }
+  },
+  "api": {
+    "no_answers": {
+      "mean_ms": 24.55,
+      "median_ms": 22.86,
+      "p95_ms": 27.05,
+      "max_ms": 96.7
+    },
+    "3_answers": {
+      "mean_ms": 49.18,
+      "median_ms": 44.89,
+      "p95_ms": 66.63,
+      "max_ms": 184.13
+    },
+    "8_answers": {
+      "mean_ms": 47.11,
+      "median_ms": 45.38,
+      "p95_ms": 52.01,
+      "max_ms": 105.29
+    },
+    "all_binary": {
+      "mean_ms": 47.73,
+      "median_ms": 45.64,
+      "p95_ms": 56.98,
+      "max_ms": 143.25
+    },
+    "rash_with_followups": {
+      "mean_ms": 46.08,
+      "median_ms": 44.8,
+      "p95_ms": 52.94,
+      "max_ms": 73.79
+    },
+    "overall": {
+      "mean_ms": 42.93,
+      "median_ms": 44.93,
+      "p95_ms": 56.5,
+      "max_ms": 184.13
+    }
+  }
+}
