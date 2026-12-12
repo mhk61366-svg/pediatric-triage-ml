@@ -4,6 +4,70 @@ const API_BASE = location.port === "5500" ? "http://127.0.0.1:8000" : "";
 
 let currentSchema = null;
 
+// Catalog of project figures located in results/figures/
+const PROJECT_FIGURES = [
+  {
+    file: "eval_cm_final_test.png",
+    category: "eval",
+    title: "Final Test Set Confusion Matrix",
+    description: "Out-of-sample classification performance across High, Moderate, and Low pediatric triage risk tiers."
+  },
+  {
+    file: "eval_pr_high.png",
+    category: "eval",
+    title: "Precision-Recall Curve (High Risk Class)",
+    description: "Sensitivity vs. positive predictive value trade-off for identifying high-acuity pediatric cases."
+  },
+  {
+    file: "eval_global_importance.png",
+    category: "eval",
+    title: "Global Feature Importance",
+    description: "Top clinical symptoms and patient history predictors driving overall triage model decisions."
+  },
+  {
+    file: "eval_cm_lr.png",
+    category: "eval",
+    title: "Logistic Regression Validation Matrix",
+    description: "Cross-validation confusion matrix for the calibrated baseline Logistic Regression classifier."
+  },
+  {
+    file: "eval_cm_rf.png",
+    category: "eval",
+    title: "Random Forest Validation Matrix",
+    description: "Cross-validation confusion matrix for the ensemble Random Forest model."
+  },
+  {
+    file: "eval_cm_svm.png",
+    category: "eval",
+    title: "Support Vector Machine Validation Matrix",
+    description: "Cross-validation confusion matrix for the SVM classifier across risk strata."
+  },
+  {
+    file: "eda_high_risk_rate_by_age_sex.png",
+    category: "eda",
+    title: "High-Risk Rate by Age & Sex",
+    description: "Demographic stratification showing high-acuity triage prevalence across pediatric age groups and sex."
+  },
+  {
+    file: "eda_high_risk_vs_other_top15_evidences.png",
+    category: "eda",
+    title: "Top 15 Evidences: High Risk vs. Other",
+    description: "Comparison of clinical finding frequencies between high-risk cases and moderate/low-risk presentations."
+  },
+  {
+    file: "eda_rare_high_risk_age_heatmap.png",
+    category: "eda",
+    title: "Rare High-Risk Findings by Age Heatmap",
+    description: "Age-specific concentration of low-prevalence, high-acuity clinical red flags."
+  },
+  {
+    file: "eda_top20_evidences.png",
+    category: "eda",
+    title: "Top 20 Clinical Evidences in Cohort",
+    description: "Most frequently recorded symptoms and antecedent history indicators across the dataset."
+  }
+];
+
 document.addEventListener("DOMContentLoaded", () => {
   const form = document.getElementById("triage-form");
   const resetBtn = document.getElementById("reset-btn");
@@ -11,8 +75,154 @@ document.addEventListener("DOMContentLoaded", () => {
   form.addEventListener("submit", submitForm);
   resetBtn.addEventListener("click", resetForm);
 
+  initNavigation();
+  renderAnalytics("all");
   loadSchema();
 });
+
+/**
+ * Initializes top navigation tabs, analytics filter chips, and lightbox modal controls.
+ */
+function initNavigation() {
+  const tabTriage = document.getElementById("tab-triage");
+  const tabAnalytics = document.getElementById("tab-analytics");
+  const panelTriage = document.getElementById("panel-triage");
+  const panelAnalytics = document.getElementById("panel-analytics");
+
+  function switchTab(target) {
+    const isTriage = target === "triage";
+    tabTriage.classList.toggle("active", isTriage);
+    tabTriage.setAttribute("aria-selected", String(isTriage));
+    panelTriage.classList.toggle("hidden", !isTriage);
+
+    tabAnalytics.classList.toggle("active", !isTriage);
+    tabAnalytics.setAttribute("aria-selected", String(!isTriage));
+    panelAnalytics.classList.toggle("hidden", isTriage);
+  }
+
+  tabTriage.addEventListener("click", () => switchTab("triage"));
+  tabAnalytics.addEventListener("click", () => switchTab("analytics"));
+
+  document.querySelectorAll(".filter-chip").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      document.querySelectorAll(".filter-chip").forEach((c) => c.classList.remove("active"));
+      chip.classList.add("active");
+      renderAnalytics(chip.dataset.filter);
+    });
+  });
+
+  const modal = document.getElementById("figure-modal");
+  const closeBtn = document.getElementById("modal-close");
+
+  closeBtn.addEventListener("click", closeFigureModal);
+  modal.addEventListener("click", (e) => {
+    if (e.target === modal) {
+      closeFigureModal();
+    }
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !modal.classList.contains("hidden")) {
+      closeFigureModal();
+    }
+  });
+}
+
+/**
+ * Renders the EDA & Model Evaluation figure cards inside the Analytics tab.
+ */
+function renderAnalytics(filter) {
+  const grid = document.getElementById("figures-grid");
+  grid.replaceChildren();
+
+  const items = filter === "all"
+    ? PROJECT_FIGURES
+    : PROJECT_FIGURES.filter((item) => item.category === filter);
+
+  items.forEach((fig, idx) => {
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = "figure-card";
+    card.style.animationDelay = `${idx * 0.04}s`;
+
+    const thumbWrap = document.createElement("div");
+    thumbWrap.className = "figure-thumb-wrap";
+
+    const img = document.createElement("img");
+    const imgSrc = `${API_BASE}/figures/${fig.file}`;
+    img.src = imgSrc;
+    img.alt = fig.title;
+    img.loading = "lazy";
+    img.addEventListener("error", () => {
+      img.remove();
+      const fallback = document.createElement("p");
+      fallback.className = "figure-missing";
+      fallback.textContent = `Figure "${fig.file}" not found. Mount results/figures at /figures on the backend.`;
+      thumbWrap.appendChild(fallback);
+    });
+
+    const zoomHint = document.createElement("span");
+    zoomHint.className = "figure-zoom-hint";
+    zoomHint.textContent = "Click to enlarge";
+
+    thumbWrap.appendChild(img);
+    thumbWrap.appendChild(zoomHint);
+
+    const body = document.createElement("div");
+    body.className = "figure-body";
+
+    const tag = document.createElement("span");
+    tag.className = `figure-tag ${fig.category === "eval" ? "tag-eval" : "tag-eda"}`;
+    tag.textContent = fig.category === "eval" ? "Model Evaluation" : "Exploratory Analysis";
+
+    const title = document.createElement("h3");
+    title.className = "figure-title";
+    title.textContent = fig.title;
+
+    const desc = document.createElement("p");
+    desc.className = "figure-caption";
+    desc.textContent = fig.description;
+
+    body.appendChild(tag);
+    body.appendChild(title);
+    body.appendChild(desc);
+
+    card.appendChild(thumbWrap);
+    card.appendChild(body);
+    card.addEventListener("click", () => openFigureModal(fig, imgSrc));
+
+    grid.appendChild(card);
+  });
+}
+
+/**
+ * Opens the full-screen preview modal for an analytics figure.
+ */
+function openFigureModal(fig, imgSrc) {
+  const modal = document.getElementById("figure-modal");
+  const modalImg = document.getElementById("modal-img");
+  const modalTitle = document.getElementById("modal-title");
+  const modalDesc = document.getElementById("modal-desc");
+  const modalCat = document.getElementById("modal-category");
+
+  modalImg.src = imgSrc;
+  modalImg.alt = fig.title;
+  modalTitle.textContent = fig.title;
+  modalDesc.textContent = fig.description;
+  modalCat.className = `figure-tag ${fig.category === "eval" ? "tag-eval" : "tag-eda"}`;
+  modalCat.textContent = fig.category === "eval" ? "Model Evaluation" : "Exploratory Analysis";
+
+  modal.classList.remove("hidden");
+  document.getElementById("modal-close").focus();
+}
+
+/**
+ * Closes the analytics figure preview modal.
+ */
+function closeFigureModal() {
+  const modal = document.getElementById("figure-modal");
+  modal.classList.add("hidden");
+  document.getElementById("modal-img").src = "";
+}
 
 /**
  * Fetches the triage form schema from GET /schema and initializes the UI.
@@ -367,6 +577,9 @@ function renderResult(data) {
   const resultArea = document.getElementById("result-area");
   resultArea.replaceChildren();
 
+  const container = document.createElement("div");
+  container.className = "result-reveal";
+
   const category = String(data.risk_category || "Unknown");
   const normalized = category.toLowerCase();
 
@@ -394,13 +607,13 @@ function renderResult(data) {
 
   badge.appendChild(icon);
   badge.appendChild(badgeText);
-  resultArea.appendChild(badge);
+  container.appendChild(badge);
 
   if (normalized === "high") {
     const priorityNote = document.createElement("div");
     priorityNote.className = "priority-callout";
     priorityNote.textContent = "Prioritise for clinician review.";
-    resultArea.appendChild(priorityNote);
+    container.appendChild(priorityNote);
   }
 
   // Confidence bar
@@ -428,12 +641,16 @@ function renderResult(data) {
 
   const fill = document.createElement("div");
   fill.className = "progress-fill";
-  fill.style.width = `${Math.max(0, Math.min(100, confidence * 100))}%`;
   track.appendChild(fill);
 
   confBlock.appendChild(confHeader);
   confBlock.appendChild(track);
-  resultArea.appendChild(confBlock);
+  container.appendChild(confBlock);
+
+  // Trigger smooth bar fill animation after paint
+  requestAnimationFrame(() => {
+    fill.style.width = `${Math.max(0, Math.min(100, confidence * 100))}%`;
+  });
 
   // Class probabilities
   const probs = data.probabilities || {};
@@ -466,7 +683,7 @@ function renderResult(data) {
   });
 
   probBlock.appendChild(probList);
-  resultArea.appendChild(probBlock);
+  container.appendChild(probBlock);
 
   // Main factors (feature names only)
   const features = Array.isArray(data.top_features) ? data.top_features : [];
@@ -488,7 +705,7 @@ function renderResult(data) {
     });
 
     factorsBlock.appendChild(ul);
-    resultArea.appendChild(factorsBlock);
+    container.appendChild(factorsBlock);
   }
 
   // Response disclaimer
@@ -496,7 +713,7 @@ function renderResult(data) {
     const disc = document.createElement("p");
     disc.className = "result-disclaimer";
     disc.textContent = data.disclaimer;
-    resultArea.appendChild(disc);
+    container.appendChild(disc);
   }
 
   // Latency and model version metadata
@@ -505,7 +722,9 @@ function renderResult(data) {
   const latency = typeof data.latency_ms === "number" ? `${data.latency_ms.toFixed(1)} ms` : "N/A";
   const version = data.model_version || "unknown";
   meta.textContent = `Latency: ${latency} | Model: ${version}`;
-  resultArea.appendChild(meta);
+  container.appendChild(meta);
+
+  resultArea.appendChild(container);
 }
 
 /**
@@ -552,8 +771,14 @@ function resetForm() {
 
   const resultArea = document.getElementById("result-area");
   resultArea.replaceChildren();
+
+  const emptyState = document.createElement("div");
+  emptyState.className = "empty-state";
+
   const placeholder = document.createElement("p");
   placeholder.className = "placeholder-text";
   placeholder.textContent = "Submit the assessment form to view risk stratification and contributing factors.";
-  resultArea.appendChild(placeholder);
+
+  emptyState.appendChild(placeholder);
+  resultArea.appendChild(emptyState);
 }

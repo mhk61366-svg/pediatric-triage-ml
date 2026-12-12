@@ -2,177 +2,183 @@
 
 Course: AIC-301 Machine Learning, Semester Design Project (CCP), Fall 2026
 Deadline: **12 Dec 2026**
-Status legend: **[FIXED]** decided · **[TBD-HAMAD]** I decide at the named gate · **[OPEN]** waiting on external info
+Status: **Gates 1 to 5 complete. Stage 6 (integration, UI polish, demo rehearsal) in progress.**
+Legend: **[FIXED]** decided and implemented · **[OPEN]** still pending
 
 ---
 
 ## 1. What this project is
 
-A decision-support tool for pediatric outpatient triage (illustrative PIMS Children's Hospital scenario). Input: age, sex, symptoms (and other health indicators the data supports). Output: a **risk category**, a **confidence score**, and the **top 3 contributing features**, with a visible disclaimer that this is decision support, not diagnosis.
+A decision-support tool for pediatric outpatient triage (illustrative hospital scenario). Input: age, sex and the symptoms a nurse ticks. Output: a **risk category** (High, Moderate, Low), a **confidence score**, and the **top 3 contributing answers**, with a visible disclaimer that this is decision support, not diagnosis.
 
 The core of the work is a fair comparison of classical ML models under identical conditions, then selecting one that meets the client constraints with numeric justification.
 
 ## 2. Client constraints [FIXED]
 
-| Constraint | Target | Where it is checked |
-|---|---|---|
-| High-Risk recall | ≥ 92% | Test split, final model |
-| Overall accuracy | ≥ 85% | Test split, final model |
-| Prediction latency | ≤ 2 s per patient, CPU only | Measured end to end (see §7) |
-| Hardware | CPU only, no GPU dependency | Whole project |
+| Constraint | Target | Where it is checked | Result |
+|---|---|---|---|
+| High-Risk recall | >= 92% | Test split, final model | **99.87%** (2,291 of 2,294) |
+| Overall accuracy (3 tiers) | >= 85% | Test split, final model | **98.65%** |
+| Prediction latency | <= 2 s per patient, CPU only | End to end (section 7) | **p95 45 ms (library), 56.5 ms (API)** |
+| Hardware | CPU only, no GPU dependency | Whole project | Met |
 
 High-Risk class = pneumonia, bronchiolitis, croup, whooping cough, epiglottitis, anaphylaxis.
 
 ## 3. Dataset [FIXED]
 
-- DDXPlus (public, synthetic, ~1.3M records total). No real PIMS data.
-- Filter to **age ≤ 12**.
-- Use the **official train / validation / test splits**. Do not re-split.
-- **Test split is touched exactly once**, in the final evaluation script (see §6).
-- Check the post-filter class counts before any design decision depends on them. Some High-Risk conditions may be rare in this age range.
-- Symptom/evidence fields are coded and some are multi-valued. They are parsed using the dataset's own metadata files.
-- Vaccination status exists as E_209 (binary antecedent, 'Are your vaccinations up to date?'). It occurs in only 8 of 42   conditions (about 90% of Whooping cough). Kept as a model input; documented as a synthetic-data artifact
-- After the age ≤ 12 filter: train 132,757 / validation 17,110 / test 17,366 rows. 42 of 49 conditions remain. High-Risk ≈ 13%. Bronchiolitis: 261 / 28 / 36 rows. Dataset: English version. DIFFERENTIAL_DIAGNOSIS and INITIAL_EVIDENCE are never used as features
+- DDXPlus, English version (public, synthetic, about 1.3M records in total). No real hospital data.
+- Filter to **age <= 12**. Use the **official train / validation / test splits**, never re-split.
+- After the filter: train 132,757 / validation 17,110 / test 17,366 rows. 42 of the 49 conditions remain. High-Risk is about 13% of rows. Bronchiolitis is very rare: 261 / 28 / 36 rows.
+- `DIFFERENTIAL_DIAGNOSIS` and `INITIAL_EVIDENCE` are **never used as features** (the first leaks the label, the second is redundant). The target is derived from `PATHOLOGY` only.
+- Evidence fields are coded and some are multi-valued. They are parsed with the dataset's own metadata files.
+- **Vaccination status** exists as evidence E_209 ("Are your vaccinations up to date?"). It occurs in only 8 of the 42 conditions (about 90% of whooping cough cases). Kept as a model input and documented as a synthetic-data artifact.
+- Excessive alcohol (E_78) and cigarette smoking (E_79) appear in children's records. They are implausible and were **excluded**.
+- **The test split is touched exactly once**, by `src/final_test.py` (done on 11 Dec 2026).
+- EDA findings recorded for the report: no missing values; about 3.8% duplicate profiles within train (1.3% complete duplicates); 4.4% of validation rows match a train row; no label collisions (no age/sex/evidence combination maps to two pathologies).
 
-## 4. Risk categories
+## 4. Risk categories [FIXED]
 
-- **High:** defined in the brief (§2).
-- **Moderate / Low:** **[OPEN]** — the brief's Pediatric Risk Categories section is missing from the version I have. This section is not written until the instructor's updated document arrives. No mapping is assumed in the meantime.
-- Until the mapping exists, EDA may proceed on High vs. everything else only.
-- Target = risk tier derived from PATHOLOGY. Development uses High vs Other until the instructor's mapping arrives; the mapping is one dict in config.py. If there is no reply by 4 Dec, draft a mapping from the severity field and mark it as an assumption.
-- High-Risk recall is measured on the collapsed High tier. Per-disease recall for the six conditions is a required secondary analysis. Bronchiolitis is fragile (28 validation / 36 test cases)
-- Provisional mapping (severity-based) used for development. Feasibility probe on validation: curated features reach ~98.7% 3-tier accuracy and 100% High-Risk recall.
+- **High:** the six conditions in the brief.
+- **Moderate / Low:** the instructor left this definition to the team. Every non-High condition is assigned by its dataset **severity score** (1 = most severe, 5 = least): severity <= 3 is **Moderate**, severity 4 or 5 is **Low**. The mapping is one dictionary (`RISK_TIER_MAP` in `src/config.py`); changing it and re-running the pipeline is enough.
+- Target = risk tier derived from `PATHOLOGY`.
+- **High-Risk recall is measured on the collapsed High tier.** Per-condition recall for the six conditions is a required secondary analysis; Bronchiolitis is a fragile sample (28 validation / 36 test cases).
+- Feasibility probe on validation (gradient boosting, not a candidate model): the curated form questions reach about 98.7% 3-tier accuracy and 100% High-Risk recall, against 99.99% and 99.95% using all evidences.
 
-## 5. Models [FIXED as initial choice]
+## 5. Models [FIXED]
 
-| Model | Why it is here | Known risk |
+| Model | Why it is here | Outcome |
 |---|---|---|
-| Logistic Regression | Interpretable baseline, fast | May under-fit non-linear symptom interactions |
-| Random Forest | Strong accuracy, native feature importance | Per-prediction explanation needs an extra method; latency with many trees |
-| SVM | Strong margin-based classifier | Slow to train on large data; probability estimates cost extra |
+| Logistic Regression | Interpretable baseline, fast | Val accuracy 0.9670, macro-F1 0.9745 |
+| Random Forest | Strong accuracy, native importance | **Selected.** Val accuracy 0.9866, macro-F1 0.9897 |
+| Linear SVM (calibrated) | Margin-based classifier | Val accuracy 0.9621, macro-F1 0.9698; misses 8 of 28 validation bronchiolitis cases |
 
-- All three are trained on identical splits with the same seed and the same preprocessing.
-- Each is tuned with grid or random search plus **5-fold CV**.
-- **SVM implementation** (kernel SVC vs. linear SVM + calibration) **[TBD-HAMAD]** — decided at Gate 4 after measuring training time.
-- **Fallback rule:** if SVM cannot be trained within a workable time on a stratified subsample, or breaks the 2 s limit, replace it with another model from the allowed list (Decision Tree or KNN). This is my decision, recorded here with the evidence. The final selection is made on results, not on this initial list.
+- All three are trained on identical splits, the same seed (42) and the same Strategy B preprocessing.
+- **SVM implementation (Gate 4 decision):** `LinearSVC` inside `CalibratedClassifierCV` (sigmoid, 3-fold). A kernel SVM is too slow to tune with 5-fold CV on 132,757 rows. The fallback rule (replace the SVM with another model) was not needed.
+- **Tuning (all on the full train split, 5-fold stratified CV, scored by macro-F1, best configuration refitted on full train):**
+  - Logistic Regression: C in {0.01, 0.1, 1, 10, 100} x class_weight {none, balanced}; best C = 100, balanced; CV macro-F1 0.9732 +/- 0.0009.
+  - Random Forest: 12 randomized candidates; best n_estimators = 200, max_depth = none, min_samples_leaf = 1, balanced_subsample; CV macro-F1 0.9887 +/- 0.0007.
+  - Linear SVM: C in {0.001, 0.01, 0.1, 1, 10}; best C = 10; CV macro-F1 0.9677 +/- 0.0011.
+  - Best C sat at the upper grid edge for LR and SVM. The grids were not extended because the Random Forest leads by at least 1.5 macro-F1 points, so the ranking cannot change.
+- **Selection rule (Gate 4):** only models with validation High-Risk recall >= 0.92 qualify; the highest macro-F1 wins; chosen on validation, never on test. All three qualified; the Random Forest won.
 
 ## 6. Evaluation protocol [FIXED]
 
-- **Train split:** fitting and 5-fold CV tuning. Searches may run on a stratified subsample for speed; the chosen configuration is then refit on the full training split.
-- **Validation split:** comparing preprocessing strategies, choosing the decision threshold, and any model-selection decision.
-- **Test split:** used once, after the final model, threshold, and mitigation are frozen. No decision may be changed after seeing test results without recording that this happened.
-- Fit scalers and encoders only inside a sklearn `Pipeline` (no leakage).
-- Fixed random seed from `src/config.py`.
-- Metrics for every model: accuracy, precision, recall, F1, confusion matrix. Plus High-Risk recall explicitly, and CV mean ± SD.
-- Tuning results saved to `results/*.json`. Report numbers are taken from those files, never retyped.
+- **Train split:** fitting and 5-fold CV tuning.
+- **Validation split:** model comparison, model selection, threshold decision and the bias analysis.
+- **Test split:** used once, after the final model was frozen. **No decision was changed after seeing test results.**
+- **Threshold (Gate 4 decision):** none. The default (largest predicted probability) is kept because validation High-Risk recall is 1.0000, above the 0.95 bar for changing it.
+- Scalers and encoders are fitted only inside a scikit-learn `Pipeline` (no leakage). Seed from `src/config.py`.
+- Metrics: accuracy, precision, recall, F1, confusion matrix, High-Risk recall, per-condition High-Risk recall, CV mean +/- SD.
+- Numbers come from `results/*.json`, never retyped.
+
+Final test result (frozen Random Forest, 17,366 children): accuracy 0.9865, macro-F1 0.9894, High-Risk recall 0.9987, High-Risk precision 0.9996. Confusion matrix (rows true High, Moderate, Low): [[2291, 0, 3], [0, 7154, 95], [1, 135, 7687]]. Validation and test agree to within 0.03 accuracy points.
 
 ## 7. Latency measurement [FIXED]
 
-- Measure the full single-patient path: raw input → preprocessing → prediction → confidence → top-3 explanation.
-- CPU only. Warm-up runs excluded. Report mean and p95 over repeated runs.
-- Measured both in the library path and through the FastAPI endpoint.
+- Full single-patient path: answers -> tokens -> features -> probabilities -> confidence -> top-3 explanation.
+- CPU only; 20 warm-up calls excluded; 200 timed calls for each of 5 patient profiles; library path and running FastAPI endpoint.
+- Result (`results/latency.json`): library mean 36.8 ms, p95 45.1 ms, max 125.8 ms; API mean 42.9 ms, p95 56.5 ms, max 184.1 ms. Limit 2,000 ms.
 
-## 8. Preprocessing
+## 8. Preprocessing [FIXED]
 
-Required steps [FIXED]: age ≤ 12 filter, risk-category mapping (blocked on §4 for Moderate/Low)
-A: one-hot, no scaling. B: ordinal for ordered categoricals + one-hot for the rest, StandardScaler on numeric columns only. Compared on validation High-Risk recall and F1, default hyperparameters; SVM on a subsample." Derived features: "evidence count, age band, respiratory-symptom count." Imbalance: "class_weight='balanced' plus threshold tuning; no SMOTE." Add "Outliers: no unbounded numeric features, documented not compared. Missing values: none; absent evidence = 0.
-- Strategy B chosen. A and B tie on validation (differences within about one patient); B selected for fewer features (48 vs 58) and best RF F1
+- Age <= 12 filter, risk-tier target, missing values, encoding, scaling.
+- **Missing values:** none; absent evidence = 0. **Outliers:** no unbounded numeric features (age bounded, evidences binary, scale bounded), so documented rather than compared.
+- **Strategy A:** one-hot encoding, no scaling. **Strategy B:** integer-valued answers as one ordinal column, other categorical values one-hot, StandardScaler on numeric columns only. Compared on validation with identical untuned models.
+- **Result:** A and B tie (differences within about one patient). **Strategy B chosen** for fewer features (48 vs 58) and the best Random Forest F1 (0.9991 vs 0.9988).
+- **Derived features** (computed from the form questions only): evidence_count, respiratory_count, age band (0-4, 5-8, 9-12).
+- **Imbalance:** class weighting treated as a tuned hyperparameter; no SMOTE (interpolating binary symptom vectors creates impossible patients).
+- **Lesson recorded:** a first feature matrix kept only whether a question was answered and dropped the chosen option, giving 61% High-Risk recall. A feasibility probe showed the information was present; the features were rebuilt at token level.
 
-## 9. Interpretability [FIXED requirements, method TBD]
+## 9. Interpretability [FIXED]
 
-- Global feature importance for the final model.
-- Top 3 contributing features for each individual prediction.
-- Explanation method depends on the final model (**[TBD-HAMAD]**, Gate 5) and must fit inside the latency budget.
+- **Global:** Random Forest feature importances, aggregated per question.
+- **Per prediction, Logistic Regression:** coefficient x scaled value, answered questions only.
+- **Per prediction, Random Forest (final):** occlusion. Each answered question is removed in turn and the drop in the predicted class's probability is measured; ties are broken by global importance. One batched prediction, no extra package.
+- Latency including the explanation is in section 7.
 
-## 10. Bias and ethics
+## 10. Bias and ethics [FIXED]
 
-- Report recall and F1 **separately by sex and by at least 2 age groups**.
-- Age-group boundaries **[TBD-HAMAD]** — set after EDA from the actual counts.
-- Identify every gap larger than **5 percentage points**.
-- Apply **at least 1 mitigation** and measure its effect with before/after numbers.
-- Discuss ethical risks: missed High-Risk cases, over-reliance on the tool, limits of synthetic data.
+- Groups: sex (F, M) and age bands 0-4, 5-8, 9-12. Metrics: accuracy, macro-F1, High-Risk recall per group, on the **validation** split (keeps the test split single-use).
+- **No gap exceeded 5 percentage points.** Largest: 1.06 points in accuracy across age groups (age 9-12 is lowest). High-Risk recall is 100% in every group.
+- **Mitigation tested:** sample weight x2 on the worst group (age 9-12). It did not help (that group's macro-F1 0.9856 -> 0.9853; overall 0.98975 -> 0.98966). **Not adopted**; the original frozen model is final. Results in `results/bias_validation.json`.
+- Ethical risks discussed in the report: missed High-Risk children (3 of 2,294 on test), over-reliance, synthetic-data limits, uncalibrated confidence, "unticked = not present" usability risk, limited fairness attributes, privacy.
 
-## 11. Interface and API
+## 11. Interface and API [FIXED]
 
-**Stack:** FastAPI + pydantic backend; plain HTML / CSS / JavaScript frontend using `fetch`. No database, no logging store, no Docker for this project.
-
-**Input form:** a curated fixed set of the most relevant symptoms plus age and sex. The curated symptom list and selection criteria are **[TBD-HAMAD]** (Gate 2, from EDA). The form schema is generated from the same list the model uses, so the frontend and backend cannot drift.
-
-**Proposed endpoints:**
+**Stack:** FastAPI + pydantic backend; plain HTML / CSS / JavaScript frontend using `fetch`. No database, no logging store, no Docker. The page is served by FastAPI at `http://127.0.0.1:8000/` (same origin).
 
 | Endpoint | Purpose |
 |---|---|
-| `GET /health` | Liveness check |
-| `GET /schema` | Returns the form fields (symptoms, age range, sex options) |
-| `POST /predict` | Validated input → risk category, confidence, top-3 features, disclaimer, latency |
+| `GET /health` | Liveness check and model name |
+| `GET /schema` | Form definition generated from the model's own curated questions |
+| `POST /predict` | Validated input -> risk category, confidence, probabilities, top-3 features, latency, model version, disclaimer |
 
-- pydantic validates age range, sex values, and symptom fields. Invalid input returns a clear error.
-- CORS configured for the local frontend.
-- Disclaimer shown on the page and returned in the API response: *"Decision-support tool only. Not a medical diagnosis."*
-- Build a **thin end-to-end slice early** (baseline model → endpoint → minimal form) so the `fetch` integration is proven before the final model is ready.
-- Model features = form features. "E_112", "E_12", "E_129", "E_130", "E_134", "E_151", "E_166", "E_181", "E_183", "E_190", "E_194", "E_203", "E_209", "E_212", "E_214",  "E_219", "E_32", "E_33", "E_4", "E_40", "E_54", "E_65", "E_66", "E_91",
+- **Model features = form features.** The 24 curated evidences: E_4, E_12, E_32, E_33, E_40, E_54, E_65, E_66, E_91, E_112, E_129, E_130, E_134, E_151, E_166, E_181, E_183, E_190, E_194, E_203, E_209, E_212, E_214, E_219.
+- The form is generated from the saved model's curated codes, so the form and model cannot drift.
+- pydantic validates age (0-12), sex, unknown questions, answer types, option values and scale ranges. Follow-up questions (E_130, E_134) are only valid when their gate (E_129) is true. Invalid input returns HTTP 422 with a readable message.
+- Unanswered means "not present" (DDXPlus stores only present evidences); the page says "tick everything that applies".
+- Confidence is displayed as ">99%" at 0.995 or above and "<1%" below 0.005.
+- Disclaimer shown at all times and returned by the API: "Decision-support tool only. This is not a medical diagnosis and must not replace clinical judgement."
+- `src/predict.py` loads `models/final_model.joblib` by default and falls back to the baseline if it is missing; set `TRIAGE_MODEL` to choose another file.
 
-## 12. Repository layout
+## 12. Repository layout [FIXED]
 
 ```
 AGENTS.md  DESIGN.md  README.md  requirements.txt  .gitignore
 data/            raw and processed data (gitignored)
-notebooks/       01_eda  02_preprocessing  03_evaluation  04_bias
-src/             config  data  features  train  evaluate  explain  predict  bias
+notebooks/       01_eda  02_preprocessing  03_evaluation
+src/             config  data  features  pipeline  form_spec  grids
+                 train_baseline  train  evaluate  bias  finalize  final_test
+                 predict  benchmark  make_report
 api/             main.py  schemas.py
 frontend/        index.html  style.css  app.js
-results/         tuning and evaluation outputs (json, figures)
-models/          saved models (gitignored if large)
-reports/         generated performance report, final report material
+results/         tuning, evaluation, bias, latency JSON; figures/
+models/          saved models (gitignored)
+reports/         performance_summary.md (generated for junior medical staff)
 ```
 
-Notebooks explore; `src/` holds the final logic. A notebook never holds the only copy of pipeline code. Every notebook must pass Restart & Run All before commit.
+- `04_bias.ipynb` was replaced by `src/bias.py` plus `results/bias_validation.json`.
+- `features.py` is the notebook-comparison version of the feature code; `pipeline.py` is the production Strategy B pipeline used for training and serving. Merging them is optional future cleanup.
+- Notebooks explore; `src/` holds the final logic. Every notebook passes Restart & Run All before commit.
 
 ## 13. Schedule and gates
 
-Today is 1 Dec; submission is 12 Dec. Dates are targets.
-
-| Dates | Work | Gate (agent stops; I review) |
+| Gate | Work | Status |
 |---|---|---|
-| 1–2 Dec | Repo, env, load, age filter, EDA | **Gate 1:** counts, distributions, vaccination-field check |
-| 3–4 Dec | Preprocessing, derived features, strategy comparison | **Gate 2:** I pick strategies, features, symptom list |
-| 4–5 Dec | Thin end-to-end slice (baseline, endpoint, minimal form) | **Gate 3:** `fetch` works end to end |
-| 5–7 Dec | Tune 3 models, 5-fold CV, threshold, latency | **Gate 4:** I approve grids; test split touched once |
-| 7–8 Dec | Explanations, bias analysis, mitigation | **Gate 5:** gaps and mitigation reviewed |
-| 9 Dec | Swap final model into API, polish UI | **Gate 6:** live demo under 2 s |
-| 10–11 Dec | Report, similarity check, viva prep | Done |
-| 12 Dec | Submit | — |
-
-Keep one day of slack. 5-fold CV on a large dataset is slow.
+| 1 | Repo, load, age filter, EDA | Done |
+| 2 | Preprocessing, features, strategy comparison | Done |
+| 3 | Thin end-to-end slice | Done |
+| 4 | Tuning, validation comparison, single test evaluation, latency | Done |
+| 5 | Explanations and bias analysis | Done |
+| 6 | Integration, UI polish, demo rehearsal | **In progress** |
+| - | Report, similarity check, viva prep | Report drafted; similarity check and viva prep pending |
 
 ## 14. Deliverables checklist
 
-- [ ] Modular, commented code (`src/`, `api/`, `frontend/`) with README
-- [ ] Trained final model and working interface with disclaimer
-- [ ] Generated performance report readable by junior medical staff
-- [ ] Written report: problem, dataset, method, results, model selection, bias, conclusion, with tables and figures that match code output; all external code and sources cited
-- [ ] Similarity index ≤ 15%
-- [ ] Live demo: new patient entered live, prediction in ≤ 2 s, disclaimer visible
+- [x] Modular, commented code (`src/`, `api/`, `frontend/`) with README
+- [x] Trained final model and working interface with disclaimer
+- [x] Generated performance report readable by junior medical staff (`reports/performance_summary.md`)
+- [x] Written report drafted (figures to insert, appendices to complete)
+- [ ] Similarity index <= 15%
+- [ ] Live demo rehearsed: new patient entered live, prediction in <= 2 s, disclaimer visible
 - [ ] Viva prep: why this model, why recall over precision, how explanations are computed, what bias was found and what was done about it
 
-## 15. Rubric self-check (6 criteria × 3 marks)
+## 15. Rubric self-check (6 criteria x 3 marks)
 
-| Criterion | Proficient requires |
-|---|---|
-| Preprocessing and features | All steps, ≥ 2 derived features, imbalance handled, ≥ 2 strategies compared by validation recall and F1 |
-| Model implementation | ≥ 3 models each tuned with search + 5-fold CV, fixed seed, separate commented modules, README |
-| Evaluation and constraints | All 3 constraints met on test, CV mean ± SD, justification with numbers per trade-off |
-| Interpretability, bias, ethics | Top 3 per prediction, gaps > 5 pp identified, mitigation measured, ethics discussed |
-| Demo and viva | Live prediction ≤ 2 s with disclaimer, all 4 viva questions correct |
-| Documentation and originality | All sections, figures match code, similarity ≤ 15%, sources cited |
+| Criterion | Proficient requires | Evidence | Status |
+|---|---|---|---|
+| Preprocessing and features | All steps, >= 2 derived features, imbalance handled, >= 2 strategies compared by validation recall and F1 | Section 8, `notebooks/02_preprocessing.ipynb` | Done |
+| Model implementation | >= 3 models each tuned with search + 5-fold CV, fixed seed, separate commented modules, README | `src/train.py`, `src/grids.py`, `results/tuning_*.json` | Done |
+| Evaluation and constraints | All 3 constraints met on test, CV mean +/- SD, numeric justification per trade-off | `results/final_test_metrics.json`, `latency.json`, report section 5.3 | Done |
+| Interpretability, bias, ethics | Top 3 per prediction, gaps > 5 pp identified, mitigation measured, ethics discussed | `src/predict.py`, `results/bias_validation.json`, report sections 5.7 and 7 | Done |
+| Demo and viva | Live prediction <= 2 s with disclaimer, all viva questions correct | Stage 6 | Pending |
+| Documentation and originality | All sections, figures match code, similarity <= 15%, sources cited | Report draft | Figures, appendices and similarity check pending |
 
 ## 16. Open items
 
-1. Moderate / Low risk-tier mapping — waiting for the updated brief
-2. Submission format, individual vs. group, viva date/format — not in the brief
-3. High-Risk recall measured on the collapsed High tier; per-disease recall for all six conditions reported as secondary analysis (Bronchiolitis: 28 validation / 36 test cases). I
-4. ethics/report note: ~4% duplicate profiles within train; 4.4% of validation rows match a train row
-5. SVM implementation and fallback — Gate 4
-6. Derived features, imbalance method, two strategies, symptom list — Gate 2
-7. Age-group boundaries — after EDA
-8. Explanation method — Gate 5
+1. **Stage 6:** UI polish, demo rehearsal with scripted patients, fresh-clone check, model file backup.
+2. **Report:** insert the four figures and a screenshot, complete the highlighted appendices, run the similarity check.
+3. **Viva preparation.**
+4. Optional cleanup: merge `features.py` into `pipeline.py`.
+
+Closed: Moderate/Low mapping (team-defined, severity-based); vaccination field (E_209); SVM implementation (linear + calibration); explanation method (occlusion for the forest); age groups (0-4, 5-8, 9-12); mitigation (tested, not adopted).

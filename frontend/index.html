@@ -3,68 +3,153 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Pediatric Triage Decision-Support</title>
-  <link rel="stylesheet" href="style.css">
+  <title>PediaTriage AI — Clinical Decision Support</title>
+  <link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
+  <!-- Ambient Healthcare AI Background Grid -->
+  <div class="bg-mesh" aria-hidden="true"></div>
+
+  <!-- Top Clinical Disclaimer Banner -->
   <header class="disclaimer-banner" role="region" aria-label="Clinical Disclaimer">
-    <div class="container">
+    <div class="container banner-inner">
+      <span class="banner-badge" aria-hidden="true">CLINICAL AI</span>
       <p id="schema-disclaimer">Loading clinical guidance...</p>
     </div>
   </header>
 
+  <!-- Main Navigation & Header -->
+  <div class="app-topbar">
+    <div class="container topbar-inner">
+      <nav class="view-tabs" role="tablist" aria-label="Application Views">
+        <button type="button" role="tab" id="tab-triage" class="tab-btn active" aria-selected="true" aria-controls="panel-triage">
+          <svg class="tab-icon" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+            <path d="M9 2a1 1 0 00-1 1v5H3a1 1 0 000 2h5v5a1 1 0 102 0v-5h5a1 1 0 100-2h-5V3a1 1 0 00-1-1z"/>
+          </svg>
+          Assessment
+        </button>
+        <button type="button" role="tab" id="tab-analytics" class="tab-btn" aria-selected="false" aria-controls="panel-analytics">
+          <svg class="tab-icon" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+            <path d="M2 11a1 1 0 011-1h2a1 1 0 011 1v5a1 1 0 01-1 1H3a1 1 0 01-1-1v-5zm6-4a1 1 0 011-1h2a1 1 0 011 1v9a1 1 0 01-1 1H9a1 1 0 01-1-1V7zm6-4a1 1 0 011-1h2a1 1 0 011 1v13a1 1 0 01-1 1h-2a1 1 0 01-1-1V3z"/>
+          </svg>
+          Analytics
+        </button>
+      </nav>
+    </div>
+  </div>
+
   <main class="container">
-    <div class="page-header">
-      <h1>Pediatric Triage Assessment</h1>
-      <p class="subtitle">Complete available patient details and findings to estimate triage risk.</p>
+    <!-- TAB 1: TRIAGE ASSESSMENT -->
+    <div id="panel-triage" role="tabpanel" aria-labelledby="tab-triage" class="tab-panel active">
+      <div class="page-header animate-fade-up">
+        <div class="status-pill">
+          <span class="pulse-dot" aria-hidden="true"></span>
+          <span>Inference Engine Ready</span>
+        </div>
+        <h1>Pediatric Triage Assessment</h1>
+        <p class="subtitle">Complete available patient details and findings to estimate triage risk.</p>
+      </div>
+
+      <div id="error-box" class="error-box hidden" role="alert" aria-live="assertive"></div>
+
+      <div class="layout-grid">
+        <section class="card form-section animate-fade-up" style="--delay: 0.06s" aria-labelledby="form-heading">
+          <h2 id="form-heading" class="visually-hidden">Assessment Form</h2>
+          <form id="triage-form" novalidate>
+            <fieldset class="form-group demographics-group">
+              <legend>
+                <span class="section-num">01</span> Patient Demographics
+              </legend>
+              <div class="demographics-grid">
+                <div class="field-block">
+                  <label for="patient-age">Age (years) <span class="required">*</span></label>
+                  <input type="number" id="patient-age" name="age" step="1" required>
+                </div>
+                <fieldset class="field-block radio-fieldset">
+                  <legend>Sex <span class="required">*</span></legend>
+                  <div id="sex-options" class="radio-group"></div>
+                </fieldset>
+              </div>
+            </fieldset>
+
+            <section id="symptoms-section" class="form-group" aria-labelledby="symptoms-heading">
+              <h2 id="symptoms-heading">
+                <span class="section-num">02</span> Symptoms
+              </h2>
+              <div id="symptoms-fields" class="fields-list"></div>
+            </section>
+
+            <section id="history-section" class="form-group" aria-labelledby="history-heading">
+              <h2 id="history-heading">
+                <span class="section-num">03</span> History
+              </h2>
+              <div id="history-fields" class="fields-list"></div>
+            </section>
+
+            <div class="form-actions">
+              <button type="submit" id="submit-btn" class="btn btn-primary">Assess risk</button>
+              <button type="button" id="reset-btn" class="btn btn-secondary">Reset</button>
+            </div>
+          </form>
+        </section>
+
+        <aside class="card result-section animate-fade-up" style="--delay: 0.12s" aria-labelledby="result-heading">
+          <div class="result-header-row">
+            <h2 id="result-heading">Triage Assessment Result</h2>
+            <span class="ai-chip">ML Stratification</span>
+          </div>
+          <div id="result-area" aria-live="polite">
+            <div class="empty-state">
+              <div class="ecg-scanner" aria-hidden="true">
+                <svg viewBox="0 0 120 32" fill="none">
+                  <path class="ecg-line" d="M2 18H32L40 6L49 28L57 12L63 18H118" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </div>
+              <p class="placeholder-text">Submit the assessment form to view risk stratification and contributing factors.</p>
+            </div>
+          </div>
+        </aside>
+      </div>
     </div>
 
-    <div id="error-box" class="error-box hidden" role="alert" aria-live="assertive"></div>
-
-    <div class="layout-grid">
-      <section class="card form-section" aria-labelledby="form-heading">
-        <h2 id="form-heading" class="visually-hidden">Assessment Form</h2>
-        <form id="triage-form" novalidate>
-          <fieldset class="form-group demographics-group">
-            <legend>Patient Demographics</legend>
-            <div class="demographics-grid">
-              <div class="field-block">
-                <label for="patient-age">Age (years) <span class="required">*</span></label>
-                <input type="number" id="patient-age" name="age" step="1" required>
-              </div>
-              <fieldset class="field-block radio-fieldset">
-                <legend>Sex <span class="required">*</span></legend>
-                <div id="sex-options" class="radio-group"></div>
-              </fieldset>
-            </div>
-          </fieldset>
-
-          <section id="symptoms-section" class="form-group" aria-labelledby="symptoms-heading">
-            <h2 id="symptoms-heading">Symptoms</h2>
-            <div id="symptoms-fields" class="fields-list"></div>
-          </section>
-
-          <section id="history-section" class="form-group" aria-labelledby="history-heading">
-            <h2 id="history-heading">History</h2>
-            <div id="history-fields" class="fields-list"></div>
-          </section>
-
-          <div class="form-actions">
-            <button type="submit" id="submit-btn" class="btn btn-primary">Assess risk</button>
-            <button type="button" id="reset-btn" class="btn btn-secondary">Reset</button>
-          </div>
-        </form>
-      </section>
-
-      <aside class="card result-section" aria-labelledby="result-heading">
-        <h2 id="result-heading">Triage Assessment Result</h2>
-        <div id="result-area" aria-live="polite">
-          <p class="placeholder-text">Submit the assessment form to view risk stratification and contributing factors.</p>
+    <!-- TAB 2: MODEL & EDA ANALYTICS -->
+    <div id="panel-analytics" role="tabpanel" aria-labelledby="tab-analytics" class="tab-panel hidden">
+      <div class="page-header animate-fade-up">
+        <div class="status-pill">
+          <span class="pulse-dot" aria-hidden="true"></span>
+          <span>Dataset &amp; Validation Diagnostics</span>
         </div>
-      </aside>
+        <h1>Model Performance &amp; Exploratory Analysis</h1>
+        <p class="subtitle">Empirical distributions, feature importance, and classifier confusion matrices generated during training and evaluation. Click any figure to inspect in full resolution.</p>
+      </div>
+
+      <div class="analytics-filter-bar" role="group" aria-label="Filter analytics figures">
+        <button type="button" class="filter-chip active" data-filter="all">All Figures (10)</button>
+        <button type="button" class="filter-chip" data-filter="eval">Model Evaluation (6)</button>
+        <button type="button" class="filter-chip" data-filter="eda">Exploratory Data Analysis (4)</button>
+      </div>
+
+      <div id="figures-grid" class="figures-grid"></div>
     </div>
   </main>
 
-  <script src="app.js"></script>
+  <!-- Full-Resolution Figure Lightbox Modal -->
+  <div id="figure-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <span id="modal-category" class="figure-tag">EVALUATION</span>
+          <h3 id="modal-title">Figure Title</h3>
+        </div>
+        <button type="button" id="modal-close" class="modal-close-btn" aria-label="Close figure preview">&times;</button>
+      </div>
+      <div class="modal-body">
+        <img id="modal-img" src="" alt="">
+      </div>
+      <p id="modal-desc" class="modal-desc"></p>
+    </div>
+  </div>
+
+  <script src="app.js?v=2"></script>
 </body>
 </html>

@@ -8,8 +8,11 @@ from fastapi.staticfiles import StaticFiles
 from api.schemas import DISCLAIMER, PredictRequest, PredictResponse
 from src.config import MAX_AGE
 from src.predict import get_predictor
+from fastapi.staticfiles import StaticFiles
 
-FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
+BASE_DIR = Path(__file__).resolve().parent.parent
+FRONTEND_DIR = BASE_DIR / "frontend"
+FIGURES_DIR = BASE_DIR / "results" / "figures"
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -52,7 +55,8 @@ def predict(request: PredictRequest) -> dict:
     """Predict the risk category for one patient."""
     return get_predictor().predict(request.age, request.sex, request.answers)
 
-
+if FIGURES_DIR.is_dir():
+    app.mount("/figures", StaticFiles(directory=FIGURES_DIR), name="figures")
 # Serve the frontend from the same origin (no CORS needed). Registered last so
 # the API routes above take priority.
 if FRONTEND_DIR.is_dir():
