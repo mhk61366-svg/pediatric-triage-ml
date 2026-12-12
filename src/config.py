@@ -38,8 +38,7 @@ HIGH_RISK_CONDITIONS: tuple[str, ...] = (
 
 DISCLAIMER_TEXT: str = "Decision-support tool only. Not a medical diagnosis."
 
-# PROVISIONAL mapping (High = brief's six; others: severity <= 3 -> Moderate, else Low).
-# Replace with the instructor's mapping when it arrives. Everything downstream reads this dict.
+# Defined by the project team: severity <= 3 is Moderate, else Low
 RISK_TIER_MAP = {
     "Acute dystonic reactions": "Moderate",
     "Acute laryngitis": "Low",
